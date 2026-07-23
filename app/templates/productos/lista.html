@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+{% block title %}Productos - Inventario{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1"><i class="bi bi-box-seam text-primary"></i> Inventario de Productos</h2>
+        <p class="text-muted mb-0">Total: <strong>{{ productos|length }}</strong> producto(s)</p>
+    </div>
+    <div>
+        {% if session.rol == 'admin' %}
+        <button type="button" class="btn btn-outline-primary me-2" data-bs-toggle="modal" data-bs-target="#modalGestionCategorias">
+            <i class="bi bi-tags"></i> Gestionar Categorías
+        </button>
+        {% endif %}
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalProductoNuevo">
+            <i class="bi bi-plus-circle"></i> Nuevo Producto
+        </button>
+    </div>
+</div>
+
+<!-- FILTROS DE BÚSQUEDA -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body bg-light">
+        <form method="GET" action="{{ url_for('productos.lista') }}" class="row gx-3 gy-2 align-items-center">
+            <div class="col-sm-5">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" name="buscar" value="{{ busqueda }}" placeholder="Buscar por nombre o descripción...">
+                </div>
+            </div>
+            <div class="col-sm-4">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-tag"></i></span>
+                    <select name="categoria" class="form-select">
+                        <option value="">Todas las categorías</option>
+                        {% for cat in categorias %}
+                        <option value="{{ cat }}" {% if cat == categoria_sel %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-secondary"><i class="bi bi-filter"></i> Filtrar</button>
+                {% if busqueda or categoria_sel %}
+                <a href="{{ url_for('productos.lista') }}" class="btn btn-outline-secondary ms-2"><i class="bi bi-x-circle"></i> Limpiar</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- TABLA DE PRODUCTOS -->
+{% if productos %}
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">#</th>
+                        <th>Nombre</th>
+                        <th>Categoría</th>
+                        <th class="text-end">Precio</th>
+                        <th class="text-center">Cantidad</th>
+                        <th>Creado por</th>
+                        <th>Fecha</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in productos %}
+                    <tr>
+                        <td class="ps-4"><span class="badge bg-secondary">{{ p.id }}</span></td>
+                        <td>
+                            <strong>{{ p.nombre }}</strong>
+                            {% if p.descripcion %}
+                            <br><small class="text-muted">{{ p.descripcion[:60] }}{% if p.descripcion|length > 60 %}...{% endif %}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if p.categoria %}
+                            <span class="badge bg-info text-dark">{{ p.categoria }}</span>
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end fw-bold">${{ "%.2f"|format(p.precio) }}</td>
+                        <td class="text-center">
+                            <span class="badge {% if p.cantidad == 0 %}bg-danger{% elif p.cantidad < 5 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                {{ p.cantidad }}
+                            </span>
+                        </td>
+                        <td><small>{{ p.creador.nombre }}</small></td>
+                        <td><small class="text-muted">{{ p.fecha_creacion.strftime('%Y-%m-%d') }}</small></td>
+                        <td class="text-center">
+                            <div class="btn-group">
+                                <!-- Botón Editar abre su propio modal -->
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalEditar{{ p.id }}" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Eliminar" data-id="{{ p.id }}" data-nombre="{{ p.nombre }}" onclick="prepararEliminar(this)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modales de Edición (Fuera de la tabla) -->
+{% for p in productos %}
+<div class="modal fade" id="modalEditar{{ p.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('productos.editar', producto_id=p.id) }}">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title"><i class="bi bi-pencil-square text-primary"></i> Editar Producto</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre del Producto</label>
+                        <input type="text" class="form-control" name="nombre" value="{{ p.nombre }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <textarea class="form-control" name="descripcion" rows="2">{{ p.descripcion or '' }}</textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Precio ($)</label>
+                            <input type="number" class="form-control" name="precio" step="0.01" min="0" value="{{ p.precio }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Cantidad (Stock)</label>
+                            <input type="number" class="form-control" name="cantidad" min="0" value="{{ p.cantidad }}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label d-flex justify-content-between">
+                            <span>Categoría</span>
+                            {% if session.rol == 'admin' %}
+                            <a href="#" class="small text-decoration-none" onclick="mostrarCrearCategoria(this, event)">+ Nueva</a>
+                            {% endif %}
+                        </label>
+                        <div class="select-categoria">
+                            <select name="categoria" class="form-select categoria-select">
+                                <option value="">Seleccione o cree una...</option>
+                                {% for cat in categorias %}
+                                <option value="{{ cat }}" {% if p.categoria == cat %}selected{% endif %}>{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% if session.rol == 'admin' %}
+                        <div class="input-group crear-categoria d-none">
+                            <input type="text" class="form-control nueva-cat-input" placeholder="Nombre nueva categoría">
+                            <button class="btn btn-outline-success btn-crear-cat" type="button">Crear</button>
+                            <button class="btn btn-outline-secondary btn-cancelar-cat" type="button">✖</button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+    <h3 class="mt-3">No hay productos aún</h3>
+    <p class="text-muted">{% if busqueda %}No se encontraron resultados para "{{ busqueda }}".{% else %}¡Agrega el primer producto a tu inventario!{% endif %}</p>
+</div>
+{% endif %}
+
+
+<!-- Modal Crear Producto -->
+<div class="modal fade" id="modalProductoNuevo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('productos.nuevo') }}">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle text-primary"></i> Crear Producto</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre del Producto</label>
+                        <input type="text" class="form-control" name="nombre" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <textarea class="form-control" name="descripcion" rows="2"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Precio ($)</label>
+                            <input type="number" class="form-control" name="precio" step="0.01" min="0" value="0.00" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Cantidad (Stock)</label>
+                            <input type="number" class="form-control" name="cantidad" min="0" value="0" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label d-flex justify-content-between">
+                            <span>Categoría</span>
+                            {% if session.rol == 'admin' %}
+                            <a href="#" class="small text-decoration-none" onclick="mostrarCrearCategoria(this, event)">+ Nueva</a>
+                            {% endif %}
+                        </label>
+                        <div class="select-categoria">
+                            <select name="categoria" class="form-select categoria-select">
+                                <option value="">Seleccione o cree una...</option>
+                                {% for cat in categorias %}
+                                <option value="{{ cat }}">{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% if session.rol == 'admin' %}
+                        <div class="input-group crear-categoria d-none">
+                            <input type="text" class="form-control nueva-cat-input" placeholder="Nombre nueva categoría">
+                            <button class="btn btn-outline-success btn-crear-cat" type="button">Crear</button>
+                            <button class="btn btn-outline-secondary btn-cancelar-cat" type="button">✖</button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Crear Producto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Confirmar Eliminación -->
+<div class="modal fade" id="modalEliminar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content border-danger">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> Confirmar</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center p-4">
+                <i class="bi bi-trash text-danger display-4 mb-3 d-block"></i>
+                <p class="mb-0">¿Estás seguro de eliminar <br><strong id="eliminarProductoNombre"></strong>?</p>
+                <p class="text-muted small mt-2">Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="modal-footer justify-content-center border-0 pt-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                <form id="formEliminar" method="POST" action="">
+                    <button type="submit" class="btn btn-danger">Sí, Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal Gestionar Categorías (Solo Admin) -->
+{% if session.rol == 'admin' %}
+<div class="modal fade" id="modalGestionCategorias" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title"><i class="bi bi-tags text-primary"></i> Gestionar Categorías</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for cat in categorias %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                        <span class="fw-bold">{{ cat }}</span>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-nombre="{{ cat }}" onclick="editarCategoria(this)"><i class="bi bi-pencil"></i></button>
+                            <form method="POST" action="{{ url_for('productos.eliminar_categoria') }}" class="d-inline" onsubmit="return confirm('¿Seguro que deseas eliminar la categoría {{ cat }}?');">
+                                <input type="hidden" name="nombre_categoria" value="{{ cat }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </div>
+                    </li>
+                    {% else %}
+                    <li class="list-group-item text-center p-4 text-muted">No hay categorías registradas.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="modal-footer bg-light">
+                <form method="POST" action="{{ url_for('productos.editar_categoria') }}" id="formEditarCategoria" class="w-100 d-none">
+                    <input type="hidden" name="viejo_nombre" id="inputViejoNombreCat">
+                    <div class="input-group">
+                        <input type="text" name="nuevo_nombre" id="inputNuevoNombreCat" class="form-control" placeholder="Nuevo nombre" required>
+                        <button type="submit" class="btn btn-success"><i class="bi bi-check"></i></button>
+                        <button type="button" class="btn btn-secondary" onclick="cancelarEdicionCategoria()"><i class="bi bi-x"></i></button>
+                    </div>
+                </form>
+                <div id="btnCerrarCatModal" class="w-100 text-end">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Lógica para confirmar eliminación
+function prepararEliminar(btn) {
+    const id = btn.getAttribute('data-id');
+    const nombre = btn.getAttribute('data-nombre');
+    document.getElementById('eliminarProductoNombre').textContent = nombre;
+    // Construir la URL dinámicamente o usar el prefijo base
+    document.getElementById('formEliminar').action = '{{ url_for("productos.lista") }}eliminar/' + id;
+    new bootstrap.Modal(document.getElementById('modalEliminar')).show();
+}
+
+// Lógica para crear categorías on the fly con AJAX
+function editarCategoria(btn) {
+    const nombre = btn.getAttribute('data-nombre');
+    document.getElementById('formEditarCategoria').classList.remove('d-none');
+    document.getElementById('btnCerrarCatModal').classList.add('d-none');
+    document.getElementById('inputViejoNombreCat').value = nombre;
+    document.getElementById('inputNuevoNombreCat').value = nombre;
+    document.getElementById('inputNuevoNombreCat').focus();
+}
+
+function cancelarEdicionCategoria() {
+    document.getElementById('formEditarCategoria').classList.add('d-none');
+    document.getElementById('btnCerrarCatModal').classList.remove('d-none');
+}
+
+function mostrarCrearCategoria(link, event) {
+    event.preventDefault();
+    const container = link.closest('.mb-3');
+    container.querySelector('.select-categoria').classList.add('d-none');
+    container.querySelector('.crear-categoria').classList.remove('d-none');
+}
+
+document.querySelectorAll('.btn-cancelar-cat').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const container = this.closest('.mb-3');
+        container.querySelector('.crear-categoria').classList.add('d-none');
+        container.querySelector('.select-categoria').classList.remove('d-none');
+    });
+});
+
+document.querySelectorAll('.btn-crear-cat').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        const container = this.closest('.mb-3');
+        const input = container.querySelector('.nueva-cat-input');
+        const nombre = input.value.trim();
+        
+        if(!nombre) return alert('El nombre no puede estar vacío');
+        
+        try {
+            const resp = await fetch('{{ url_for("productos.crear_categoria_ajax") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ nombre: nombre })
+            });
+            const data = await resp.json();
+            
+            if (data.success) {
+                // Agregar a TODOS los selects de la página
+                document.querySelectorAll('.categoria-select').forEach(sel => {
+                    const option = document.createElement('option');
+                    option.value = data.categoria;
+                    option.textContent = data.categoria;
+                    sel.appendChild(option);
+                });
+                
+                // Seleccionar en el form actual
+                const miSelect = container.querySelector('.categoria-select');
+                miSelect.value = data.categoria;
+                
+                // Restaurar vista
+                container.querySelector('.crear-categoria').classList.add('d-none');
+                container.querySelector('.select-categoria').classList.remove('d-none');
+                input.value = '';
+                alert('Categoría creada exitosamente');
+            } else {
+                alert('Error: ' + data.error);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error al comunicar con el servidor.');
+        }
+    });
+});
+</script>
+{% endblock %}

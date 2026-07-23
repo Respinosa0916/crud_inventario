@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Auditoría de Acciones{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1"><i class="bi bi-search text-primary"></i> Registro de Auditoría</h2>
+        <p class="text-muted mb-0">Historial completo de acciones por aprendiz · <strong>{{ registros|length }}</strong> registro(s)</p>
+    </div>
+</div>
+
+<!-- FILTROS -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body bg-light">
+        <form method="GET" action="{{ url_for('admin.auditoria') }}" class="row gx-3 gy-2 align-items-center">
+            <div class="col-sm-4">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <select name="usuario_id" class="form-select">
+                        <option value="">Todos los usuarios</option>
+                        {% for u in usuarios %}
+                        <option value="{{ u.id }}" {% if filtro_usuario == u.id|string %}selected{% endif %}>
+                            {{ u.nombre }} (@{{ u.usuario }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="col-sm-4">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-funnel"></i></span>
+                    <select name="accion" class="form-select">
+                        <option value="">Todas las acciones</option>
+                        <option value="CREAR" {% if filtro_accion == 'CREAR' %}selected{% endif %}>➕ CREAR</option>
+                        <option value="EDITAR" {% if filtro_accion == 'EDITAR' %}selected{% endif %}>✏️ EDITAR</option>
+                        <option value="ELIMINAR" {% if filtro_accion == 'ELIMINAR' %}selected{% endif %}>🗑️ ELIMINAR</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-filter"></i> Filtrar</button>
+                {% if filtro_usuario or filtro_accion %}
+                <a href="{{ url_for('admin.auditoria') }}" class="btn btn-outline-secondary ms-2"><i class="bi bi-x-circle"></i> Limpiar</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- TABLA DE AUDITORÍA -->
+{% if registros %}
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">#</th>
+                        <th>Fecha y Hora</th>
+                        <th>Aprendiz</th>
+                        <th>Acción</th>
+                        <th class="text-center">Registro ID</th>
+                        <th>Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in registros %}
+                    <tr>
+                        <td class="ps-4"><span class="badge bg-secondary">{{ r.id }}</span></td>
+                        <td>
+                            <small class="text-muted"><i class="bi bi-clock"></i> {{ r.fecha.strftime('%Y-%m-%d %H:%M:%S') }}</small>
+                        </td>
+                        <td>
+                            <strong>{{ r.usuario.nombre }}</strong><br>
+                            <small class="text-muted">@{{ r.usuario.usuario }}</small>
+                        </td>
+                        <td>
+                            <span class="badge 
+                                {% if r.accion == 'CREAR' %}bg-success
+                                {% elif r.accion == 'EDITAR' %}bg-warning text-dark
+                                {% else %}bg-danger
+                                {% endif %}">
+                                {% if r.accion == 'CREAR' %}<i class="bi bi-plus-circle"></i>
+                                {% elif r.accion == 'EDITAR' %}<i class="bi bi-pencil"></i>
+                                {% else %}<i class="bi bi-trash"></i>
+                                {% endif %}
+                                {{ r.accion }}
+                            </span>
+                        </td>
+                        <td class="text-center"><code>{{ r.registro_id or '—' }}</code></td>
+                        <td><small>{{ r.detalle }}</small></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+    <h3 class="mt-3">No hay registros aún</h3>
+    <p class="text-muted">Las acciones de los aprendices aparecerán aquí.</p>
+</div>
+{% endif %}
+{% endblock %}

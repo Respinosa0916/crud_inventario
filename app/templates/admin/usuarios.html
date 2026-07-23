@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Usuarios Registrados - Inventario{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1"><i class="bi bi-people text-primary"></i> Usuarios Registrados</h2>
+        <p class="text-muted mb-0">Total: <strong>{{ usuarios|length }}</strong> usuario(s)</p>
+    </div>
+</div>
+
+{% if usuarios %}
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">ID</th>
+                        <th>Nombre Completo</th>
+                        <th>Nombre de Usuario</th>
+                        <th>Rol</th>
+                        <th>Contraseña (Educativo)</th>
+                        <th>Fecha de Registro</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in usuarios %}
+                    <tr>
+                        <td class="ps-4"><span class="badge bg-secondary">{{ u.id }}</span></td>
+                        <td><strong>{{ u.nombre }}</strong></td>
+                        <td><code>{{ u.usuario }}</code></td>
+                        <td>
+                            <span class="badge {% if u.rol == 'admin' %}bg-danger{% else %}bg-success{% endif %}">
+                                {{ u.rol|upper }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if u.rol == 'aprendiz' %}
+                                <span class="text-danger fw-bold font-monospace">{{ u.password_plana or 'N/A' }}</span>
+                            {% else %}
+                                <span class="text-muted fst-italic">Oculta (Admin)</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small class="text-muted"><i class="bi bi-calendar3"></i> {{ u.fecha_registro.strftime('%Y-%m-%d %H:%M') }}</small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-people text-muted" style="font-size: 4rem;"></i>
+    <h3 class="mt-3">No hay usuarios registrados</h3>
+    <p class="text-muted">No se encontraron registros de usuarios en el sistema.</p>
+</div>
+{% endif %}
+{% endblock %}

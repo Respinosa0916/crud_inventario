@@ -1,0 +1,27 @@
+# =============================================================================
+# requirements.txt — Dependencias del proyecto CRUD Inventario
+# =============================================================================
+#
+# Para instalar todas las dependencias:
+#   pip install -r requirements.txt
+#
+# Dependencias incluidas:
+#
+#   flask            → Framework web principal
+#                      Incluye: Jinja2 (plantillas), Werkzeug (servidor WSGI),
+#                               Click (CLI), itsdangerous (sesiones seguras)
+#
+#   flask-sqlalchemy → Integración de SQLAlchemy con Flask
+#                      SQLAlchemy es el ORM que permite trabajar con la base
+#                      de datos usando objetos Python en lugar de SQL raw.
+#                      SQLite ya viene incluido en Python (no requiere instalación extra)
+#
+# Dependencias NO incluidas (y por qué):
+#   pymysql          → Eliminado. Ya no usamos MySQL, usamos SQLite.
+#   flask-login      → No necesario. Usamos flask.session manualmente (más didáctico).
+#   flask-migrate    → No necesario. Usamos db.create_all() (más simple para aprender).
+#   python-dotenv    → No necesario. La config está centralizada en config.py.
+# =============================================================================
+
+flask==3.1.0
+flask-sqlalchemy==3.1.1

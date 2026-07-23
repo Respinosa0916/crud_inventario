@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Registro de Usuario{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+    <div class="col-12 col-md-8 col-lg-5">
+        <div class="card auth-card">
+            <div class="card-body p-4 p-sm-5">
+                <div class="text-center mb-4">
+                    <i class="bi bi-person-plus display-1 auth-logo-icon"></i>
+                    <h2 class="mt-3 fw-bold text-dark">Registro</h2>
+                    <p class="text-muted">Crea una cuenta de aprendiz</p>
+                </div>
+
+                <form method="POST" action="{{ url_for('auth.registro') }}">
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label fw-semibold text-secondary small text-uppercase">Nombre Completo</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person-vcard"></i></span>
+                            <input type="text" class="form-control form-control-lg" id="nombre" name="nombre" placeholder="Ej: Juan Pérez" required autofocus>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="usuario" class="form-label fw-semibold text-secondary small text-uppercase">Usuario</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input type="text" class="form-control form-control-lg" id="usuario" name="usuario" placeholder="Ej: jperez" required>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="password" class="form-label fw-semibold text-secondary small text-uppercase">Contraseña</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                            <input type="password" class="form-control form-control-lg" id="password" name="password" placeholder="Mínimo 6 caracteres" required>
+                        </div>
+                    </div>
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            Crear Cuenta <i class="bi bi-check-circle ms-2"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="text-center mt-4">
+                    <p class="text-muted mb-0">¿Ya tienes cuenta? <a href="{{ url_for('auth.login') }}" class="text-decoration-none fw-bold">Inicia sesión</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
